@@ -1,0 +1,2333 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <link rel="stylesheet" href="css/leaflet.css">
+        <link rel="stylesheet" href="css/L.Control.Layers.Tree.css">
+        <link rel="stylesheet" href="css/L.Control.Locate.min.css">
+        <link rel="stylesheet" href="css/qgis2web.css">
+        <link rel="stylesheet" href="css/fontawesome-all.min.css">
+        <link rel="stylesheet" href="css/leaflet.photon.css">
+        <link rel="stylesheet" href="css/leaflet-measure.css">
+//"script upload library"
+		<script src="https://unpkg.com/shpjs@latest/dist/shp.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/togeojson/0.16.0/togeojson.min.js"></script>
+		
+        <style>
+        html, body, #map {
+            width: 100%;
+            height: 100%;
+            padding: 0;
+            margin: 0;
+        }
+        </style>
+        <title></title>
+    </head>
+    <body>
+        <div id="map">
+        </div>
+        <script src="js/qgis2web_expressions.js"></script>
+        <script src="js/leaflet.js"></script>
+        <script src="js/L.Control.Layers.Tree.min.js"></script>
+        <script src="js/L.Control.Locate.min.js"></script>
+        <script src="js/leaflet.rotatedMarker.js"></script>
+        <script src="js/leaflet.pattern.js"></script>
+        <script src="js/leaflet-hash.js"></script>
+        <script src="js/Autolinker.min.js"></script>
+        <script src="js/rbush.min.js"></script>
+        <script src="js/labelgun.min.js"></script>
+        <script src="js/labels.js"></script>
+        <script src="js/leaflet.photon.js"></script>
+        <script src="js/leaflet-measure.js"></script>
+        <script src="data/BatasAdministrasiKelurahandanDesaLombokTimur_3.js"></script>
+        <script src="data/PolaRuangRTRWProvinsiNTB20242044_4.js"></script>
+        <script src="data/KawasanStrategisRTRWKabupatenLombokTimur20122032_5.js"></script>
+        <script src="data/PolaRuangRTRWKabupatenLombokTimur20122032_6.js"></script>
+        <script src="data/PolaRuangRDTRWPSambeliadanSekitarnya20242043_7.js"></script>
+        <script src="data/PolaRuangRDTRWPPerkotaanPringgabaya20232042_8.js"></script>
+        <script src="data/LahanSawahyangDilindungiLSD_9.js"></script>
+        <script src="data/KawasanPertanianPanganBerkelanjutanKP2B_10.js"></script>
+        <script src="data/LahanCadanganPertanianPanganBerkelanjutanLCP2B_11.js"></script>
+        <script src="data/LahanPertanianPanganBerkelanjutanLP2B_12.js"></script>
+        <script src="data/PetaIndikatifPenghentianPemberianIzinBaruPIPPIBTahun2025_13.js"></script>
+        <script>
+        var map = L.map('map', {
+            zoomControl:false, maxZoom:28, minZoom:1
+        }).fitBounds([[-8.978842844553197,115.98578471014191],[-8.223174969105072,117.09839523133884]]);
+        var hash = new L.Hash(map);
+        map.attributionControl.setPrefix('<a href="https://github.com/tomchadwin/qgis2web" target="_blank">qgis2web</a> &middot; <a href="https://leafletjs.com" title="A JS library for interactive maps">Leaflet</a> &middot; <a href="https://qgis.org">QGIS</a>');
+        var autolinker = new Autolinker({truncate: {length: 30, location: 'smart'}});
+        // remove popup's row if "visible-with-data"
+        function removeEmptyRowsFromPopupContent(content, feature) {
+         var tempDiv = document.createElement('div');
+         tempDiv.innerHTML = content;
+         var rows = tempDiv.querySelectorAll('tr');
+         for (var i = 0; i < rows.length; i++) {
+             var td = rows[i].querySelector('td.visible-with-data');
+             var key = td ? td.id : '';
+             if (td && td.classList.contains('visible-with-data') && feature.properties[key] == null) {
+                 rows[i].parentNode.removeChild(rows[i]);
+             }
+         }
+         return tempDiv.innerHTML;
+        }
+        // modify popup if contains media
+        function addClassToPopupIfMedia(content, popup) {
+            var tempDiv = document.createElement('div');
+            tempDiv.innerHTML = content;
+            var imgTd = tempDiv.querySelector('td img');
+            if (imgTd) {
+                var src = imgTd.getAttribute('src');
+                if (/\.(jpg|jpeg|png|gif|bmp|webp|avif)$/i.test(src)) {
+                    popup._contentNode.classList.add('media');
+                    setTimeout(function() {
+                        popup.update();
+                    }, 10);
+                } else if (/\.(mp3|wav|ogg|aac)$/i.test(src)) {
+                    var audio = document.createElement('audio');
+                    audio.controls = true;
+                    audio.src = src;
+                    imgTd.parentNode.replaceChild(audio, imgTd);
+                    popup._contentNode.classList.add('media');
+                    setTimeout(function() {
+                        popup.setContent(tempDiv.innerHTML);
+                        popup.update();
+                    }, 10);
+                } else if (/\.(mp4|webm|ogg|mov)$/i.test(src)) {
+                    var video = document.createElement('video');
+                    video.controls = true;
+                    video.src = src;
+                    video.style.width = "400px";
+                    video.style.height = "300px";
+                    video.style.maxHeight = "60vh";
+                    video.style.maxWidth = "60vw";
+                    imgTd.parentNode.replaceChild(video, imgTd);
+                    popup._contentNode.classList.add('media');
+                    // Aggiorna il popup quando il video carica i metadati
+                    video.addEventListener('loadedmetadata', function() {
+                        popup.update();
+                    });
+                    setTimeout(function() {
+                        popup.setContent(tempDiv.innerHTML);
+                        popup.update();
+                    }, 10);
+                } else {
+                    popup._contentNode.classList.remove('media');
+                }
+            } else {
+                popup._contentNode.classList.remove('media');
+            }
+        }
+        var zoomControl = L.control.zoom({
+            position: 'topleft'
+        }).addTo(map);
+        L.control.locate({locateOptions: {maxZoom: 19}}).addTo(map);
+        var measureControl = new L.Control.Measure({
+            position: 'topleft',
+            primaryLengthUnit: 'meters',
+            secondaryLengthUnit: 'kilometers',
+            primaryAreaUnit: 'sqmeters',
+            secondaryAreaUnit: 'hectares'
+        });
+        measureControl.addTo(map);
+        document.getElementsByClassName('leaflet-control-measure-toggle')[0].innerHTML = '';
+        document.getElementsByClassName('leaflet-control-measure-toggle')[0].className += ' fas fa-ruler';
+        var bounds_group = new L.featureGroup([]);
+        function setBounds() {
+        }
+        map.createPane('pane_GoogleSatellite_0');
+        map.getPane('pane_GoogleSatellite_0').style.zIndex = 400;
+        var layer_GoogleSatellite_0 = L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
+            pane: 'pane_GoogleSatellite_0',
+            opacity: 1.0,
+            attribution: '',
+            minZoom: 1,
+            maxZoom: 28,
+            minNativeZoom: 0,
+            maxNativeZoom: 19
+        });
+        layer_GoogleSatellite_0;
+        map.addLayer(layer_GoogleSatellite_0);
+        map.createPane('pane_OpenStreetMap_1');
+        map.getPane('pane_OpenStreetMap_1').style.zIndex = 401;
+        var layer_OpenStreetMap_1 = L.tileLayer('http://tile.osm.org/{z}/{x}/{y}.png', {
+            pane: 'pane_OpenStreetMap_1',
+            opacity: 1.0,
+            attribution: '',
+            minZoom: 1,
+            maxZoom: 28,
+            minNativeZoom: 0,
+            maxNativeZoom: 19
+        });
+        layer_OpenStreetMap_1;
+        map.createPane('pane_GoogleSatelliteHybrid_2');
+        map.getPane('pane_GoogleSatelliteHybrid_2').style.zIndex = 402;
+        var layer_GoogleSatelliteHybrid_2 = L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
+            pane: 'pane_GoogleSatelliteHybrid_2',
+            opacity: 1.0,
+            attribution: '',
+            minZoom: 1,
+            maxZoom: 28,
+            minNativeZoom: 0,
+            maxNativeZoom: 19
+        });
+        layer_GoogleSatelliteHybrid_2;
+        function pop_BatasAdministrasiKelurahandanDesaLombokTimur_3(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">Kecamatan</th>\
+                        <td>' + (feature.properties['WADMKC'] !== null ? autolinker.link(String(feature.properties['WADMKC']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Desa/Kelurahan</th>\
+                        <td>' + (feature.properties['WADMKD'] !== null ? autolinker.link(String(feature.properties['WADMKD']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Kabupaten</th>\
+                        <td>' + (feature.properties['WADMKK'] !== null ? autolinker.link(String(feature.properties['WADMKK']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Provinsi</th>\
+                        <td>' + (feature.properties['WADMPR'] !== null ? autolinker.link(String(feature.properties['WADMPR']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_BatasAdministrasiKelurahandanDesaLombokTimur_3_0() {
+            return {
+                pane: 'pane_BatasAdministrasiKelurahandanDesaLombokTimur_3',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.505)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(231,184,72,0.505)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_BatasAdministrasiKelurahandanDesaLombokTimur_3');
+        map.getPane('pane_BatasAdministrasiKelurahandanDesaLombokTimur_3').style.zIndex = 403;
+        map.getPane('pane_BatasAdministrasiKelurahandanDesaLombokTimur_3').style['mix-blend-mode'] = 'normal';
+        var layer_BatasAdministrasiKelurahandanDesaLombokTimur_3 = new L.geoJson(json_BatasAdministrasiKelurahandanDesaLombokTimur_3, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_BatasAdministrasiKelurahandanDesaLombokTimur_3',
+            layerName: 'layer_BatasAdministrasiKelurahandanDesaLombokTimur_3',
+            pane: 'pane_BatasAdministrasiKelurahandanDesaLombokTimur_3',
+            onEachFeature: pop_BatasAdministrasiKelurahandanDesaLombokTimur_3,
+            style: style_BatasAdministrasiKelurahandanDesaLombokTimur_3_0,
+        });
+        bounds_group.addLayer(layer_BatasAdministrasiKelurahandanDesaLombokTimur_3);
+        function pop_PolaRuangRTRWProvinsiNTB20242044_4(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">Pola Ruang</th>\
+                        <td>' + (feature.properties['NAMOBJ'] !== null ? autolinker.link(String(feature.properties['NAMOBJ']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_PolaRuangRTRWProvinsiNTB20242044_4_0(feature) {
+            switch(String(feature.properties['NAMOBJ'])) {
+                case 'Badan Air':
+                    return {
+                pane: 'pane_PolaRuangRTRWProvinsiNTB20242044_4',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.406)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(151,219,242,0.406)',
+                interactive: true,
+            }
+                    break;
+                case 'Kawasan Ekosistem Mangrove':
+                    return {
+                pane: 'pane_PolaRuangRTRWProvinsiNTB20242044_4',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.406)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(45,150,110,0.406)',
+                interactive: true,
+            }
+                    break;
+                case 'Kawasan Hutan Produksi':
+                    return {
+                pane: 'pane_PolaRuangRTRWProvinsiNTB20242044_4',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.406)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(0,155,55,0.406)',
+                interactive: true,
+            }
+                    break;
+                case 'Kawasan Konservasi':
+                    return {
+                pane: 'pane_PolaRuangRTRWProvinsiNTB20242044_4',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.406)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(120,60,205,0.406)',
+                interactive: true,
+            }
+                    break;
+                case 'Kawasan Pariwisata':
+                    return {
+                pane: 'pane_PolaRuangRTRWProvinsiNTB20242044_4',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.406)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,165,255,0.406)',
+                interactive: true,
+            }
+                    break;
+                case 'Kawasan Pergaraman':
+                    return {
+                pane: 'pane_PolaRuangRTRWProvinsiNTB20242044_4',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.406)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(180,150,120,0.406)',
+                interactive: true,
+            }
+                    break;
+                case 'Kawasan Perikanan':
+                    return {
+                pane: 'pane_PolaRuangRTRWProvinsiNTB20242044_4',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.406)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(80,125,210,0.406)',
+                interactive: true,
+            }
+                    break;
+                case 'Kawasan Permukiman':
+                    return {
+                pane: 'pane_PolaRuangRTRWProvinsiNTB20242044_4',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.406)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,125,0,0.406)',
+                interactive: true,
+            }
+                    break;
+                case 'Kawasan Pertahanan dan Keamanan':
+                    return {
+                pane: 'pane_PolaRuangRTRWProvinsiNTB20242044_4',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.406)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(155,0,255,0.406)',
+                interactive: true,
+            }
+                    break;
+                case 'Kawasan Pertambangan dan Energi':
+                    return {
+                pane: 'pane_PolaRuangRTRWProvinsiNTB20242044_4',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.406)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(5,25,55,0.406)',
+                interactive: true,
+            }
+                    break;
+                case 'Kawasan Pertanian':
+                    return {
+                pane: 'pane_PolaRuangRTRWProvinsiNTB20242044_4',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.406)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(200,200,60,0.406)',
+                interactive: true,
+            }
+                    break;
+                case 'Kawasan Transportasi':
+                    return {
+                pane: 'pane_PolaRuangRTRWProvinsiNTB20242044_4',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.406)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(215,55,0,0.406)',
+                interactive: true,
+            }
+                    break;
+                case 'Kawasan yang Memberikan Perlindungan terhadap Kawasan Bawahannya':
+                    return {
+                pane: 'pane_PolaRuangRTRWProvinsiNTB20242044_4',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.406)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(25,65,40,0.406)',
+                interactive: true,
+            }
+                    break;
+            }
+        }
+        map.createPane('pane_PolaRuangRTRWProvinsiNTB20242044_4');
+        map.getPane('pane_PolaRuangRTRWProvinsiNTB20242044_4').style.zIndex = 404;
+        map.getPane('pane_PolaRuangRTRWProvinsiNTB20242044_4').style['mix-blend-mode'] = 'normal';
+        var layer_PolaRuangRTRWProvinsiNTB20242044_4 = new L.geoJson(json_PolaRuangRTRWProvinsiNTB20242044_4, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_PolaRuangRTRWProvinsiNTB20242044_4',
+            layerName: 'layer_PolaRuangRTRWProvinsiNTB20242044_4',
+            pane: 'pane_PolaRuangRTRWProvinsiNTB20242044_4',
+            onEachFeature: pop_PolaRuangRTRWProvinsiNTB20242044_4,
+            style: style_PolaRuangRTRWProvinsiNTB20242044_4_0,
+        });
+        bounds_group.addLayer(layer_PolaRuangRTRWProvinsiNTB20242044_4);
+        function pop_KawasanStrategisRTRWKabupatenLombokTimur20122032_5(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">Kawasan Strategis</th>\
+                        <td>' + (feature.properties['NM'] !== null ? autolinker.link(String(feature.properties['NM']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_KawasanStrategisRTRWKabupatenLombokTimur20122032_5_0(feature) {
+            switch(String(feature.properties['NM'])) {
+                case 'KAWASAN AGROPOLITAN RASIMAS':
+                    return {
+                pane: 'pane_KawasanStrategisRTRWKabupatenLombokTimur20122032_5',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.503)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(72,208,126,0.503)',
+                interactive: true,
+            }
+                    break;
+                case 'KAWASAN GUNUNG RINJANI':
+                    return {
+                pane: 'pane_KawasanStrategisRTRWKabupatenLombokTimur20122032_5',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.503)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(48,124,238,0.503)',
+                interactive: true,
+            }
+                    break;
+                case 'KAWASAN KERUAK JEROWARU (MINAPOLITAN)':
+                    return {
+                pane: 'pane_KawasanStrategisRTRWKabupatenLombokTimur20122032_5',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.503)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(203,30,33,0.503)',
+                interactive: true,
+            }
+                    break;
+                case 'KSK AGROPOLITAN SEMBALUN':
+                    return {
+                pane: 'pane_KawasanStrategisRTRWKabupatenLombokTimur20122032_5',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.503)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(62,210,21,0.503)',
+                interactive: true,
+            }
+                    break;
+                case 'KSK KEBUN RAYA':
+                    return {
+                pane: 'pane_KawasanStrategisRTRWKabupatenLombokTimur20122032_5',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.503)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(86,49,232,0.503)',
+                interactive: true,
+            }
+                    break;
+                case 'KSK LINGKUNGAN BELANTING - SAMBELIA':
+                    return {
+                pane: 'pane_KawasanStrategisRTRWKabupatenLombokTimur20122032_5',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.503)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(203,95,161,0.503)',
+                interactive: true,
+            }
+                    break;
+                case 'KSK PERKOTAAN SELONG':
+                    return {
+                pane: 'pane_KawasanStrategisRTRWKabupatenLombokTimur20122032_5',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.503)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(184,117,201,0.503)',
+                interactive: true,
+            }
+                    break;
+                case 'KSK PETERNAKAN DAN PERTANIAN AIKMEL WANASABA':
+                    return {
+                pane: 'pane_KawasanStrategisRTRWKabupatenLombokTimur20122032_5',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.503)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(226,144,29,0.503)',
+                interactive: true,
+            }
+                    break;
+                case 'KSK SUELA':
+                    return {
+                pane: 'pane_KawasanStrategisRTRWKabupatenLombokTimur20122032_5',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.503)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(177,207,45,0.503)',
+                interactive: true,
+            }
+                    break;
+            }
+        }
+        map.createPane('pane_KawasanStrategisRTRWKabupatenLombokTimur20122032_5');
+        map.getPane('pane_KawasanStrategisRTRWKabupatenLombokTimur20122032_5').style.zIndex = 405;
+        map.getPane('pane_KawasanStrategisRTRWKabupatenLombokTimur20122032_5').style['mix-blend-mode'] = 'normal';
+        var layer_KawasanStrategisRTRWKabupatenLombokTimur20122032_5 = new L.geoJson(json_KawasanStrategisRTRWKabupatenLombokTimur20122032_5, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_KawasanStrategisRTRWKabupatenLombokTimur20122032_5',
+            layerName: 'layer_KawasanStrategisRTRWKabupatenLombokTimur20122032_5',
+            pane: 'pane_KawasanStrategisRTRWKabupatenLombokTimur20122032_5',
+            onEachFeature: pop_KawasanStrategisRTRWKabupatenLombokTimur20122032_5,
+            style: style_KawasanStrategisRTRWKabupatenLombokTimur20122032_5_0,
+        });
+        bounds_group.addLayer(layer_KawasanStrategisRTRWKabupatenLombokTimur20122032_5);
+        function pop_PolaRuangRTRWKabupatenLombokTimur20122032_6(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">Pola Ruang</th>\
+                        <td>' + (feature.properties['PENGGUNAAN'] !== null ? autolinker.link(String(feature.properties['PENGGUNAAN']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_PolaRuangRTRWKabupatenLombokTimur20122032_6_0(feature) {
+            switch(String(feature.properties['PENGGUNAAN'])) {
+                case 'Batu ditumbuhi vegetasi / rumput':
+                    return {
+                pane: 'pane_PolaRuangRTRWKabupatenLombokTimur20122032_6',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.4)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(94,213,100,0.4)',
+                interactive: true,
+            }
+                    break;
+                case 'Enklave':
+                    return {
+                pane: 'pane_PolaRuangRTRWKabupatenLombokTimur20122032_6',
+                opacity: 1,
+                color: 'rgba(247,247,247,0.4)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,165,255,0.4)',
+                interactive: true,
+            }
+                    break;
+                case 'Hutan Konservasi':
+                    return {
+                pane: 'pane_PolaRuangRTRWKabupatenLombokTimur20122032_6',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.4)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(50,50,135,0.4)',
+                interactive: true,
+            }
+                    break;
+                case 'Hutan Lindung':
+                    return {
+                pane: 'pane_PolaRuangRTRWKabupatenLombokTimur20122032_6',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.4)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(50,95,40,0.4)',
+                interactive: true,
+            }
+                    break;
+                case 'Hutan Produksi Terbatas':
+                    return {
+                pane: 'pane_PolaRuangRTRWKabupatenLombokTimur20122032_6',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.4)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(75,155,55,0.4)',
+                interactive: true,
+            }
+                    break;
+                case 'Perikanan Darat/Tambak':
+                    return {
+                pane: 'pane_PolaRuangRTRWKabupatenLombokTimur20122032_6',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.4)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(169,104,229,0.4)',
+                interactive: true,
+            }
+                    break;
+                case 'Perkebunan':
+                    return {
+                pane: 'pane_PolaRuangRTRWKabupatenLombokTimur20122032_6',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.4)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(175,175,55,0.4)',
+                interactive: true,
+            }
+                    break;
+                case 'Permukiman':
+                    return {
+                pane: 'pane_PolaRuangRTRWKabupatenLombokTimur20122032_6',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.4)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(235,155,60,0.4)',
+                interactive: true,
+            }
+                    break;
+                case 'Pertanian Lahan Basah':
+                    return {
+                pane: 'pane_PolaRuangRTRWKabupatenLombokTimur20122032_6',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.4)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(200,245,70,0.4)',
+                interactive: true,
+            }
+                    break;
+                case 'Pertanian Lahan Kering':
+                    return {
+                pane: 'pane_PolaRuangRTRWKabupatenLombokTimur20122032_6',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.4)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(235,253,167,0.4)',
+                interactive: true,
+            }
+                    break;
+                case 'Pulau Bervegetasi':
+                    return {
+                pane: 'pane_PolaRuangRTRWKabupatenLombokTimur20122032_6',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.4)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(20,150,170,0.4)',
+                interactive: true,
+            }
+                    break;
+                case 'Pulau Bervegetasi, berpenghuni':
+                    return {
+                pane: 'pane_PolaRuangRTRWKabupatenLombokTimur20122032_6',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.4)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(20,150,170,0.4)',
+                interactive: true,
+            }
+                    break;
+                case 'Pulau Bervegetasi, Berpenghuni':
+                    return {
+                pane: 'pane_PolaRuangRTRWKabupatenLombokTimur20122032_6',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.4)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(20,150,170,0.4)',
+                interactive: true,
+            }
+                    break;
+                case 'Sempadan Pantai':
+                    return {
+                pane: 'pane_PolaRuangRTRWKabupatenLombokTimur20122032_6',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.4)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(42,179,244,0.4)',
+                interactive: true,
+            }
+                    break;
+                case 'Tanaman Hortikultura':
+                    return {
+                pane: 'pane_PolaRuangRTRWKabupatenLombokTimur20122032_6',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.4)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(230,255,75,0.4)',
+                interactive: true,
+            }
+                    break;
+                case 'Tdk Berpenghuni':
+                    return {
+                pane: 'pane_PolaRuangRTRWKabupatenLombokTimur20122032_6',
+                opacity: 1,
+                color: 'rgba(247,247,247,0.4)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(150,150,150,0.4)',
+                interactive: true,
+            }
+                    break;
+            }
+        }
+        map.createPane('pane_PolaRuangRTRWKabupatenLombokTimur20122032_6');
+        map.getPane('pane_PolaRuangRTRWKabupatenLombokTimur20122032_6').style.zIndex = 406;
+        map.getPane('pane_PolaRuangRTRWKabupatenLombokTimur20122032_6').style['mix-blend-mode'] = 'normal';
+        var layer_PolaRuangRTRWKabupatenLombokTimur20122032_6 = new L.geoJson(json_PolaRuangRTRWKabupatenLombokTimur20122032_6, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_PolaRuangRTRWKabupatenLombokTimur20122032_6',
+            layerName: 'layer_PolaRuangRTRWKabupatenLombokTimur20122032_6',
+            pane: 'pane_PolaRuangRTRWKabupatenLombokTimur20122032_6',
+            onEachFeature: pop_PolaRuangRTRWKabupatenLombokTimur20122032_6,
+            style: style_PolaRuangRTRWKabupatenLombokTimur20122032_6_0,
+        });
+        bounds_group.addLayer(layer_PolaRuangRTRWKabupatenLombokTimur20122032_6);
+        function pop_PolaRuangRDTRWPSambeliadanSekitarnya20242043_7(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">Pola Ruang</th>\
+                        <td>' + (feature.properties['NAMOBJ'] !== null ? autolinker.link(String(feature.properties['NAMOBJ']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_PolaRuangRDTRWPSambeliadanSekitarnya20242043_7_0(feature) {
+            switch(String(feature.properties['NAMOBJ'])) {
+                case 'Badan Air':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPSambeliadanSekitarnya20242043_7',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.398)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(151,219,242,0.398)',
+                interactive: true,
+            }
+                    break;
+                case 'Badan Jalan':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPSambeliadanSekitarnya20242043_7',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.398)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(235,30,30,0.398)',
+                interactive: true,
+            }
+                    break;
+                case 'Ekosistem Mangrove':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPSambeliadanSekitarnya20242043_7',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.398)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(45,150,110,0.398)',
+                interactive: true,
+            }
+                    break;
+                case 'Hortikultura':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPSambeliadanSekitarnya20242043_7',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.398)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(230,255,75,0.398)',
+                interactive: true,
+            }
+                    break;
+                case 'Jalur Hijau':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPSambeliadanSekitarnya20242043_7',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.398)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(15,245,0,0.398)',
+                interactive: true,
+            }
+                    break;
+                case 'Kawasan Peruntukan Industri':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPSambeliadanSekitarnya20242043_7',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.398)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(105,0,0,0.398)',
+                interactive: true,
+            }
+                    break;
+                case 'Pariwisata':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPSambeliadanSekitarnya20242043_7',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.398)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,165,255,0.398)',
+                interactive: true,
+            }
+                    break;
+                case 'Pemakaman':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPSambeliadanSekitarnya20242043_7',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.398)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(90,255,0,0.398)',
+                interactive: true,
+            }
+                    break;
+                case 'Pembangkitan Tenaga Listrik':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPSambeliadanSekitarnya20242043_7',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.398)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(0,255,205,0.398)',
+                interactive: true,
+            }
+                    break;
+                case 'Perdagangan dan Jasa Skala Kota':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPSambeliadanSekitarnya20242043_7',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.398)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,100,100,0.398)',
+                interactive: true,
+            }
+                    break;
+                case 'Perdagangan dan Jasa Skala SWP':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPSambeliadanSekitarnya20242043_7',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.398)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,165,165,0.398)',
+                interactive: true,
+            }
+                    break;
+                case 'Perdagangan dan Jasa Skala WP':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPSambeliadanSekitarnya20242043_7',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.398)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,130,130,0.398)',
+                interactive: true,
+            }
+                    break;
+                case 'Perikanan Budi Daya':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPSambeliadanSekitarnya20242043_7',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.398)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(130,185,210,0.398)',
+                interactive: true,
+            }
+                    break;
+                case 'Perkantoran':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPSambeliadanSekitarnya20242043_7',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.398)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(155,155,155,0.398)',
+                interactive: true,
+            }
+                    break;
+                case 'Perkebunan':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPSambeliadanSekitarnya20242043_7',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.398)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(175,175,55,0.398)',
+                interactive: true,
+            }
+                    break;
+                case 'Perlindungan Setempat':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPSambeliadanSekitarnya20242043_7',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.398)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(5,215,215,0.398)',
+                interactive: true,
+            }
+                    break;
+                case 'Pertahanan dan Keamanan':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPSambeliadanSekitarnya20242043_7',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.398)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(155,0,255,0.398)',
+                interactive: true,
+            }
+                    break;
+                case 'Perumahan Kepadatan Rendah':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPSambeliadanSekitarnya20242043_7',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.398)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,250,75,0.398)',
+                interactive: true,
+            }
+                    break;
+                case 'Perumahan Kepadatan Sedang':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPSambeliadanSekitarnya20242043_7',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.398)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,240,5,0.398)',
+                interactive: true,
+            }
+                    break;
+                case 'Peruntukan Pertambangan Batuan':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPSambeliadanSekitarnya20242043_7',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.398)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(95,115,145,0.398)',
+                interactive: true,
+            }
+                    break;
+                case 'Peternakan':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPSambeliadanSekitarnya20242043_7',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.398)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(185,235,185,0.398)',
+                interactive: true,
+            }
+                    break;
+                case 'SPU Skala Kecamatan':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPSambeliadanSekitarnya20242043_7',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.398)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(155,50,155,0.398)',
+                interactive: true,
+            }
+                    break;
+                case 'SPU Skala Kelurahan':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPSambeliadanSekitarnya20242043_7',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.398)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(185,75,185,0.398)',
+                interactive: true,
+            }
+                    break;
+                case 'SPU Skala Kota':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPSambeliadanSekitarnya20242043_7',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.398)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(125,25,125,0.398)',
+                interactive: true,
+            }
+                    break;
+                case 'SPU Skala RW':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPSambeliadanSekitarnya20242043_7',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.398)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(215,100,215,0.398)',
+                interactive: true,
+            }
+                    break;
+                case 'Taman Kecamatan':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPSambeliadanSekitarnya20242043_7',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.398)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(70,135,0,0.398)',
+                interactive: true,
+            }
+                    break;
+                case 'Taman Kelurahan':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPSambeliadanSekitarnya20242043_7',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.398)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(75,165,0,0.398)',
+                interactive: true,
+            }
+                    break;
+                case 'Taman Kota':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPSambeliadanSekitarnya20242043_7',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.398)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(65,105,0,0.398)',
+                interactive: true,
+            }
+                    break;
+                case 'Tanaman Pangan':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPSambeliadanSekitarnya20242043_7',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.398)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(200,245,70,0.398)',
+                interactive: true,
+            }
+                    break;
+            }
+        }
+        map.createPane('pane_PolaRuangRDTRWPSambeliadanSekitarnya20242043_7');
+        map.getPane('pane_PolaRuangRDTRWPSambeliadanSekitarnya20242043_7').style.zIndex = 407;
+        map.getPane('pane_PolaRuangRDTRWPSambeliadanSekitarnya20242043_7').style['mix-blend-mode'] = 'normal';
+        var layer_PolaRuangRDTRWPSambeliadanSekitarnya20242043_7 = new L.geoJson(json_PolaRuangRDTRWPSambeliadanSekitarnya20242043_7, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_PolaRuangRDTRWPSambeliadanSekitarnya20242043_7',
+            layerName: 'layer_PolaRuangRDTRWPSambeliadanSekitarnya20242043_7',
+            pane: 'pane_PolaRuangRDTRWPSambeliadanSekitarnya20242043_7',
+            onEachFeature: pop_PolaRuangRDTRWPSambeliadanSekitarnya20242043_7,
+            style: style_PolaRuangRDTRWPSambeliadanSekitarnya20242043_7_0,
+        });
+        bounds_group.addLayer(layer_PolaRuangRDTRWPSambeliadanSekitarnya20242043_7);
+        function pop_PolaRuangRDTRWPPerkotaanPringgabaya20232042_8(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">Pola Ruang</th>\
+                        <td>' + (feature.properties['NAMOBJ'] !== null ? autolinker.link(String(feature.properties['NAMOBJ']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_PolaRuangRDTRWPPerkotaanPringgabaya20232042_8_0(feature) {
+            switch(String(feature.properties['NAMOBJ'])) {
+                case 'Badan Air':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPPerkotaanPringgabaya20232042_8',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.396)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(151,219,242,0.396)',
+                interactive: true,
+            }
+                    break;
+                case 'Badan Jalan':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPPerkotaanPringgabaya20232042_8',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.396)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(235,30,30,0.396)',
+                interactive: true,
+            }
+                    break;
+                case 'Ekosistem Mangrove':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPPerkotaanPringgabaya20232042_8',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.396)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(45,150,110,0.396)',
+                interactive: true,
+            }
+                    break;
+                case 'Hortikultura':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPPerkotaanPringgabaya20232042_8',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.396)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(230,255,75,0.396)',
+                interactive: true,
+            }
+                    break;
+                case 'Instalasi Pengolahan Air Minum (IPAM)':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPPerkotaanPringgabaya20232042_8',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.396)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,200,105,0.396)',
+                interactive: true,
+            }
+                    break;
+                case 'Jalur Hijau':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPPerkotaanPringgabaya20232042_8',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.396)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(15,245,0,0.396)',
+                interactive: true,
+            }
+                    break;
+                case 'Kawasan Peruntukan Industri':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPPerkotaanPringgabaya20232042_8',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.396)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(105,0,0,0.396)',
+                interactive: true,
+            }
+                    break;
+                case 'Pariwisata':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPPerkotaanPringgabaya20232042_8',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.396)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,165,255,0.396)',
+                interactive: true,
+            }
+                    break;
+                case 'Pemakaman':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPPerkotaanPringgabaya20232042_8',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.396)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(90,255,0,0.396)',
+                interactive: true,
+            }
+                    break;
+                case 'Pembangkitan Tenaga Listrik':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPPerkotaanPringgabaya20232042_8',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.396)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(0,255,205,0.396)',
+                interactive: true,
+            }
+                    break;
+                case 'Perdagangan dan Jasa Skala Kota':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPPerkotaanPringgabaya20232042_8',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.396)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,100,100,0.396)',
+                interactive: true,
+            }
+                    break;
+                case 'Perdagangan dan Jasa Skala SWP':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPPerkotaanPringgabaya20232042_8',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.396)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,165,165,0.396)',
+                interactive: true,
+            }
+                    break;
+                case 'Perdagangan dan Jasa Skala WP':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPPerkotaanPringgabaya20232042_8',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.396)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,130,130,0.396)',
+                interactive: true,
+            }
+                    break;
+                case 'Pergudangan':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPPerkotaanPringgabaya20232042_8',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.396)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(55,55,55,0.396)',
+                interactive: true,
+            }
+                    break;
+                case 'Perikanan Budi Daya':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPPerkotaanPringgabaya20232042_8',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.396)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(130,185,210,0.396)',
+                interactive: true,
+            }
+                    break;
+                case 'Perkantoran':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPPerkotaanPringgabaya20232042_8',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.396)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(155,155,155,0.396)',
+                interactive: true,
+            }
+                    break;
+                case 'Perlindungan Setempat':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPPerkotaanPringgabaya20232042_8',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.396)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(5,215,215,0.396)',
+                interactive: true,
+            }
+                    break;
+                case 'Pertahanan dan Keamanan':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPPerkotaanPringgabaya20232042_8',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.396)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(155,0,255,0.396)',
+                interactive: true,
+            }
+                    break;
+                case 'Pertambangan Mineral Logam':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPPerkotaanPringgabaya20232042_8',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.396)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(45,65,95,0.396)',
+                interactive: true,
+            }
+                    break;
+                case 'Perumahan Kepadatan Rendah':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPPerkotaanPringgabaya20232042_8',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.396)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,250,75,0.396)',
+                interactive: true,
+            }
+                    break;
+                case 'Perumahan Kepadatan Sedang':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPPerkotaanPringgabaya20232042_8',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.396)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,240,5,0.396)',
+                interactive: true,
+            }
+                    break;
+                case 'Peruntukan Pertambangan Batuan':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPPerkotaanPringgabaya20232042_8',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.396)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(95,115,145,0.396)',
+                interactive: true,
+            }
+                    break;
+                case 'Peternakan':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPPerkotaanPringgabaya20232042_8',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.396)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(185,235,185,0.396)',
+                interactive: true,
+            }
+                    break;
+                case 'SPU Skala Kecamatan':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPPerkotaanPringgabaya20232042_8',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.396)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(155,50,155,0.396)',
+                interactive: true,
+            }
+                    break;
+                case 'SPU Skala Kelurahan':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPPerkotaanPringgabaya20232042_8',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.396)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(185,75,185,0.396)',
+                interactive: true,
+            }
+                    break;
+                case 'SPU Skala Kota':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPPerkotaanPringgabaya20232042_8',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.396)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(125,25,125,0.396)',
+                interactive: true,
+            }
+                    break;
+                case 'Taman Kecamatan':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPPerkotaanPringgabaya20232042_8',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.396)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(70,135,0,0.396)',
+                interactive: true,
+            }
+                    break;
+                case 'Taman Kelurahan':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPPerkotaanPringgabaya20232042_8',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.396)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(75,165,0,0.396)',
+                interactive: true,
+            }
+                    break;
+                case 'Tanaman Pangan':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPPerkotaanPringgabaya20232042_8',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.396)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(200,245,70,0.396)',
+                interactive: true,
+            }
+                    break;
+                case 'Transportasi':
+                    return {
+                pane: 'pane_PolaRuangRDTRWPPerkotaanPringgabaya20232042_8',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.396)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(215,55,0,0.396)',
+                interactive: true,
+            }
+                    break;
+            }
+        }
+        map.createPane('pane_PolaRuangRDTRWPPerkotaanPringgabaya20232042_8');
+        map.getPane('pane_PolaRuangRDTRWPPerkotaanPringgabaya20232042_8').style.zIndex = 408;
+        map.getPane('pane_PolaRuangRDTRWPPerkotaanPringgabaya20232042_8').style['mix-blend-mode'] = 'normal';
+        var layer_PolaRuangRDTRWPPerkotaanPringgabaya20232042_8 = new L.geoJson(json_PolaRuangRDTRWPPerkotaanPringgabaya20232042_8, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_PolaRuangRDTRWPPerkotaanPringgabaya20232042_8',
+            layerName: 'layer_PolaRuangRDTRWPPerkotaanPringgabaya20232042_8',
+            pane: 'pane_PolaRuangRDTRWPPerkotaanPringgabaya20232042_8',
+            onEachFeature: pop_PolaRuangRDTRWPPerkotaanPringgabaya20232042_8,
+            style: style_PolaRuangRDTRWPPerkotaanPringgabaya20232042_8_0,
+        });
+        bounds_group.addLayer(layer_PolaRuangRDTRWPPerkotaanPringgabaya20232042_8);
+        function pop_LahanSawahyangDilindungiLSD_9(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">Keterangan</th>\
+                        <td>' + (feature.properties['LSD'] !== null ? autolinker.link(String(feature.properties['LSD']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_LahanSawahyangDilindungiLSD_9_0(feature) {
+            switch(String(feature.properties['LSD'])) {
+                case 'Lahan Sawah yang Dilindungi di Dalam Kawasan Hutan':
+                    return {
+                pane: 'pane_LahanSawahyangDilindungiLSD_9',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.3)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(249,137,2,0.3)',
+                interactive: true,
+            }
+                    break;
+                case 'Lahan Sawah yang Dilindungi di Luar Kawasan Hutan':
+                    return {
+                pane: 'pane_LahanSawahyangDilindungiLSD_9',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.3)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(219,254,0,0.3)',
+                interactive: true,
+            }
+                    break;
+            }
+        }
+        map.createPane('pane_LahanSawahyangDilindungiLSD_9');
+        map.getPane('pane_LahanSawahyangDilindungiLSD_9').style.zIndex = 409;
+        map.getPane('pane_LahanSawahyangDilindungiLSD_9').style['mix-blend-mode'] = 'normal';
+        var layer_LahanSawahyangDilindungiLSD_9 = new L.geoJson(json_LahanSawahyangDilindungiLSD_9, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_LahanSawahyangDilindungiLSD_9',
+            layerName: 'layer_LahanSawahyangDilindungiLSD_9',
+            pane: 'pane_LahanSawahyangDilindungiLSD_9',
+            onEachFeature: pop_LahanSawahyangDilindungiLSD_9,
+            style: style_LahanSawahyangDilindungiLSD_9_0,
+        });
+        bounds_group.addLayer(layer_LahanSawahyangDilindungiLSD_9);
+        function pop_KawasanPertanianPanganBerkelanjutanKP2B_10(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">Keterangan</th>\
+                        <td>' + (feature.properties['Keterangan'] !== null ? autolinker.link(String(feature.properties['Keterangan']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_KawasanPertanianPanganBerkelanjutanKP2B_10_0() {
+            return {
+                pane: 'pane_KawasanPertanianPanganBerkelanjutanKP2B_10',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.424)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,239,7,0.424)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_KawasanPertanianPanganBerkelanjutanKP2B_10');
+        map.getPane('pane_KawasanPertanianPanganBerkelanjutanKP2B_10').style.zIndex = 410;
+        map.getPane('pane_KawasanPertanianPanganBerkelanjutanKP2B_10').style['mix-blend-mode'] = 'normal';
+        var layer_KawasanPertanianPanganBerkelanjutanKP2B_10 = new L.geoJson(json_KawasanPertanianPanganBerkelanjutanKP2B_10, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_KawasanPertanianPanganBerkelanjutanKP2B_10',
+            layerName: 'layer_KawasanPertanianPanganBerkelanjutanKP2B_10',
+            pane: 'pane_KawasanPertanianPanganBerkelanjutanKP2B_10',
+            onEachFeature: pop_KawasanPertanianPanganBerkelanjutanKP2B_10,
+            style: style_KawasanPertanianPanganBerkelanjutanKP2B_10_0,
+        });
+        bounds_group.addLayer(layer_KawasanPertanianPanganBerkelanjutanKP2B_10);
+        function pop_LahanCadanganPertanianPanganBerkelanjutanLCP2B_11(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">Keterangan</th>\
+                        <td>' + (feature.properties['LP2B_2'] !== null ? autolinker.link(String(feature.properties['LP2B_2']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_LahanCadanganPertanianPanganBerkelanjutanLCP2B_11_0() {
+            return {
+                pane: 'pane_LahanCadanganPertanianPanganBerkelanjutanLCP2B_11',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.398)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(219,210,115,0.398)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_LahanCadanganPertanianPanganBerkelanjutanLCP2B_11');
+        map.getPane('pane_LahanCadanganPertanianPanganBerkelanjutanLCP2B_11').style.zIndex = 411;
+        map.getPane('pane_LahanCadanganPertanianPanganBerkelanjutanLCP2B_11').style['mix-blend-mode'] = 'normal';
+        var layer_LahanCadanganPertanianPanganBerkelanjutanLCP2B_11 = new L.geoJson(json_LahanCadanganPertanianPanganBerkelanjutanLCP2B_11, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_LahanCadanganPertanianPanganBerkelanjutanLCP2B_11',
+            layerName: 'layer_LahanCadanganPertanianPanganBerkelanjutanLCP2B_11',
+            pane: 'pane_LahanCadanganPertanianPanganBerkelanjutanLCP2B_11',
+            onEachFeature: pop_LahanCadanganPertanianPanganBerkelanjutanLCP2B_11,
+            style: style_LahanCadanganPertanianPanganBerkelanjutanLCP2B_11_0,
+        });
+        bounds_group.addLayer(layer_LahanCadanganPertanianPanganBerkelanjutanLCP2B_11);
+        function pop_LahanPertanianPanganBerkelanjutanLP2B_12(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">Keterangan</th>\
+                        <td>' + (feature.properties['LP2B_2'] !== null ? autolinker.link(String(feature.properties['LP2B_2']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_LahanPertanianPanganBerkelanjutanLP2B_12_0() {
+            return {
+                pane: 'pane_LahanPertanianPanganBerkelanjutanLP2B_12',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.402)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(219,3,42,0.402)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_LahanPertanianPanganBerkelanjutanLP2B_12');
+        map.getPane('pane_LahanPertanianPanganBerkelanjutanLP2B_12').style.zIndex = 412;
+        map.getPane('pane_LahanPertanianPanganBerkelanjutanLP2B_12').style['mix-blend-mode'] = 'normal';
+        var layer_LahanPertanianPanganBerkelanjutanLP2B_12 = new L.geoJson(json_LahanPertanianPanganBerkelanjutanLP2B_12, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_LahanPertanianPanganBerkelanjutanLP2B_12',
+            layerName: 'layer_LahanPertanianPanganBerkelanjutanLP2B_12',
+            pane: 'pane_LahanPertanianPanganBerkelanjutanLP2B_12',
+            onEachFeature: pop_LahanPertanianPanganBerkelanjutanLP2B_12,
+            style: style_LahanPertanianPanganBerkelanjutanLP2B_12_0,
+        });
+        bounds_group.addLayer(layer_LahanPertanianPanganBerkelanjutanLP2B_12);
+        function pop_PetaIndikatifPenghentianPemberianIzinBaruPIPPIBTahun2025_13(feature, layer) {
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">PIPPIB</th>\
+                        <td>' + (feature.properties['PIPPIB'] !== null ? autolinker.link(String(feature.properties['PIPPIB']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Keterangan</th>\
+                        <td>' + (feature.properties['REMARK'] !== null ? autolinker.link(String(feature.properties['REMARK']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_PetaIndikatifPenghentianPemberianIzinBaruPIPPIBTahun2025_13_0() {
+            return {
+                pane: 'pane_PetaIndikatifPenghentianPemberianIzinBaruPIPPIBTahun2025_13',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.402)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(132,255,81,0.402)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_PetaIndikatifPenghentianPemberianIzinBaruPIPPIBTahun2025_13');
+        map.getPane('pane_PetaIndikatifPenghentianPemberianIzinBaruPIPPIBTahun2025_13').style.zIndex = 413;
+        map.getPane('pane_PetaIndikatifPenghentianPemberianIzinBaruPIPPIBTahun2025_13').style['mix-blend-mode'] = 'normal';
+        var layer_PetaIndikatifPenghentianPemberianIzinBaruPIPPIBTahun2025_13 = new L.geoJson(json_PetaIndikatifPenghentianPemberianIzinBaruPIPPIBTahun2025_13, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_PetaIndikatifPenghentianPemberianIzinBaruPIPPIBTahun2025_13',
+            layerName: 'layer_PetaIndikatifPenghentianPemberianIzinBaruPIPPIBTahun2025_13',
+            pane: 'pane_PetaIndikatifPenghentianPemberianIzinBaruPIPPIBTahun2025_13',
+            onEachFeature: pop_PetaIndikatifPenghentianPemberianIzinBaruPIPPIBTahun2025_13,
+            style: style_PetaIndikatifPenghentianPemberianIzinBaruPIPPIBTahun2025_13_0,
+        });
+        bounds_group.addLayer(layer_PetaIndikatifPenghentianPemberianIzinBaruPIPPIBTahun2025_13);
+        const url = {"Nominatim OSM": "https://nominatim.openstreetmap.org/search?format=geojson&addressdetails=1&",
+        "France BAN": "https://api-adresse.data.gouv.fr/search/?"}
+        var photonControl = L.control.photon({
+            url: url["Nominatim OSM"],
+            feedbackLabel: '',
+            position: 'topleft',
+            includePosition: true,
+            initial: true,
+            // resultsHandler: myHandler,
+        }).addTo(map);
+        photonControl._container.childNodes[0].style.borderRadius="10px"
+        // Create a variable to store the geoJSON data
+        var x = null;
+        // Create a variable to store the marker
+        var marker = null;
+        // Add an event listener to the Photon control to create a marker from the returned geoJSON data
+        var z = null;
+        photonControl.on('selected', function(e) {
+            console.log(photonControl.search.resultsContainer);
+            if (x != null) {
+                map.removeLayer(obj3.marker);
+                map.removeLayer(x);
+            }
+            obj2.gcd = e.choice;
+            x = L.geoJSON(obj2.gcd).addTo(map);
+            var label = typeof obj2.gcd.properties.label === 'undefined' ? obj2.gcd.properties.display_name : obj2.gcd.properties.label;
+            obj3.marker = L.marker(x.getLayers()[0].getLatLng()).bindPopup(label).addTo(map);
+            map.setView(x.getLayers()[0].getLatLng(), 17);
+            z = typeof e.choice.properties.label === 'undefined'? e.choice.properties.display_name : e.choice.properties.label;
+            console.log(e);
+            e.target.input.value = z;
+        });
+        var search = document.getElementsByClassName("leaflet-photon leaflet-control")[0];
+        search.classList.add("leaflet-control-search")
+        search.style.display = "flex";
+        search.style.backgroundColor="rgba(255,255,255,0.5)" 
+
+        // Create the new button element
+        var button = document.createElement("div");
+        button.id = "gcd-button-control";
+        button.className = "gcd-gl-btn fa fa-search search-button";
+
+        // Insert the button at the beginning of the search control
+        search.insertBefore(button, search.firstChild);
+        last = search.lastChild;
+        last.style.display = "none";
+        button.addEventListener("click", function (e) {
+            if (last.style.display === "none") {
+                last.style.display = "block";
+            } else {
+                last.style.display = "none";
+            }
+        });
+        var overlaysTree = [
+            {label: '<img src="legend/PetaIndikatifPenghentianPemberianIzinBaruPIPPIBTahun2025_13.png" /> Peta Indikatif Penghentian Pemberian Izin Baru (PIPPIB) Tahun 2025', layer: layer_PetaIndikatifPenghentianPemberianIzinBaruPIPPIBTahun2025_13},
+            {label: '<img src="legend/LahanPertanianPanganBerkelanjutanLP2B_12.png" /> Lahan Pertanian Pangan Berkelanjutan (LP2B)', layer: layer_LahanPertanianPanganBerkelanjutanLP2B_12},
+            {label: '<img src="legend/LahanCadanganPertanianPanganBerkelanjutanLCP2B_11.png" /> Lahan Cadangan Pertanian Pangan Berkelanjutan (LCP2B)', layer: layer_LahanCadanganPertanianPanganBerkelanjutanLCP2B_11},
+            {label: '<img src="legend/KawasanPertanianPanganBerkelanjutanKP2B_10.png" /> Kawasan Pertanian Pangan Berkelanjutan (KP2B)', layer: layer_KawasanPertanianPanganBerkelanjutanKP2B_10},
+            
+			{label: 'Lahan Sawah yang Dilindungi (LSD)<br /><table><tr><td style="text-align: center;"><img src="legend/LahanSawahyangDilindungiLSD_9_LahanSawahyangDilindungidiDalamKawasanHutan0.png" /></td><td>Lahan Sawah yang Dilindungi di Dalam Kawasan Hutan</td></tr><tr><td style="text-align: center;"><img src="legend/LahanSawahyangDilindungiLSD_9_LahanSawahyangDilindungidiLuarKawasanHutan1.png" /></td><td>Lahan Sawah yang Dilindungi di Luar Kawasan Hutan</td></tr></table>', layer: layer_LahanSawahyangDilindungiLSD_9},
+            
+			{label: 'Pola Ruang RDTR WP Perkotaan Pringgabaya 2023-2042<br /><table><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPPerkotaanPringgabaya20232042_8_BadanAir0.png" /></td><td>Badan Air</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPPerkotaanPringgabaya20232042_8_BadanJalan1.png" /></td><td>Badan Jalan</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPPerkotaanPringgabaya20232042_8_EkosistemMangrove2.png" /></td><td>Ekosistem Mangrove</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPPerkotaanPringgabaya20232042_8_Hortikultura3.png" /></td><td>Hortikultura</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPPerkotaanPringgabaya20232042_8_InstalasiPengolahanAirMinumIPAM4.png" /></td><td>Instalasi Pengolahan Air Minum (IPAM)</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPPerkotaanPringgabaya20232042_8_JalurHijau5.png" /></td><td>Jalur Hijau</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPPerkotaanPringgabaya20232042_8_KawasanPeruntukanIndustri6.png" /></td><td>Kawasan Peruntukan Industri</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPPerkotaanPringgabaya20232042_8_Pariwisata7.png" /></td><td>Pariwisata</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPPerkotaanPringgabaya20232042_8_Pemakaman8.png" /></td><td>Pemakaman</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPPerkotaanPringgabaya20232042_8_PembangkitanTenagaListrik9.png" /></td><td>Pembangkitan Tenaga Listrik</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPPerkotaanPringgabaya20232042_8_PerdagangandanJasaSkalaKota10.png" /></td><td>Perdagangan dan Jasa Skala Kota</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPPerkotaanPringgabaya20232042_8_PerdagangandanJasaSkalaSWP11.png" /></td><td>Perdagangan dan Jasa Skala SWP</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPPerkotaanPringgabaya20232042_8_PerdagangandanJasaSkalaWP12.png" /></td><td>Perdagangan dan Jasa Skala WP</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPPerkotaanPringgabaya20232042_8_Pergudangan13.png" /></td><td>Pergudangan</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPPerkotaanPringgabaya20232042_8_PerikananBudiDaya14.png" /></td><td>Perikanan Budi Daya</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPPerkotaanPringgabaya20232042_8_Perkantoran15.png" /></td><td>Perkantoran</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPPerkotaanPringgabaya20232042_8_PerlindunganSetempat16.png" /></td><td>Perlindungan Setempat</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPPerkotaanPringgabaya20232042_8_PertahanandanKeamanan17.png" /></td><td>Pertahanan dan Keamanan</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPPerkotaanPringgabaya20232042_8_PertambanganMineralLogam18.png" /></td><td>Pertambangan Mineral Logam</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPPerkotaanPringgabaya20232042_8_PerumahanKepadatanRendah19.png" /></td><td>Perumahan Kepadatan Rendah</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPPerkotaanPringgabaya20232042_8_PerumahanKepadatanSedang20.png" /></td><td>Perumahan Kepadatan Sedang</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPPerkotaanPringgabaya20232042_8_PeruntukanPertambanganBatuan21.png" /></td><td>Peruntukan Pertambangan Batuan</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPPerkotaanPringgabaya20232042_8_Peternakan22.png" /></td><td>Peternakan</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPPerkotaanPringgabaya20232042_8_SPUSkalaKecamatan23.png" /></td><td>SPU Skala Kecamatan</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPPerkotaanPringgabaya20232042_8_SPUSkalaKelurahan24.png" /></td><td>SPU Skala Kelurahan</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPPerkotaanPringgabaya20232042_8_SPUSkalaKota25.png" /></td><td>SPU Skala Kota</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPPerkotaanPringgabaya20232042_8_TamanKecamatan26.png" /></td><td>Taman Kecamatan</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPPerkotaanPringgabaya20232042_8_TamanKelurahan27.png" /></td><td>Taman Kelurahan</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPPerkotaanPringgabaya20232042_8_TanamanPangan28.png" /></td><td>Tanaman Pangan</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPPerkotaanPringgabaya20232042_8_Transportasi29.png" /></td><td>Transportasi</td></tr></table>', layer: layer_PolaRuangRDTRWPPerkotaanPringgabaya20232042_8},
+            
+			{label: 'Pola Ruang RDTR WP Sambelia dan Sekitarnya 2024-2043<br /><table><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPSambeliadanSekitarnya20242043_7_BadanAir0.png" /></td><td>Badan Air</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPSambeliadanSekitarnya20242043_7_BadanJalan1.png" /></td><td>Badan Jalan</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPSambeliadanSekitarnya20242043_7_EkosistemMangrove2.png" /></td><td>Ekosistem Mangrove</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPSambeliadanSekitarnya20242043_7_Hortikultura3.png" /></td><td>Hortikultura</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPSambeliadanSekitarnya20242043_7_JalurHijau4.png" /></td><td>Jalur Hijau</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPSambeliadanSekitarnya20242043_7_KawasanPeruntukanIndustri5.png" /></td><td>Kawasan Peruntukan Industri</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPSambeliadanSekitarnya20242043_7_Pariwisata6.png" /></td><td>Pariwisata</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPSambeliadanSekitarnya20242043_7_Pemakaman7.png" /></td><td>Pemakaman</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPSambeliadanSekitarnya20242043_7_PembangkitanTenagaListrik8.png" /></td><td>Pembangkitan Tenaga Listrik</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPSambeliadanSekitarnya20242043_7_PerdagangandanJasaSkalaKota9.png" /></td><td>Perdagangan dan Jasa Skala Kota</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPSambeliadanSekitarnya20242043_7_PerdagangandanJasaSkalaSWP10.png" /></td><td>Perdagangan dan Jasa Skala SWP</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPSambeliadanSekitarnya20242043_7_PerdagangandanJasaSkalaWP11.png" /></td><td>Perdagangan dan Jasa Skala WP</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPSambeliadanSekitarnya20242043_7_PerikananBudiDaya12.png" /></td><td>Perikanan Budi Daya</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPSambeliadanSekitarnya20242043_7_Perkantoran13.png" /></td><td>Perkantoran</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPSambeliadanSekitarnya20242043_7_Perkebunan14.png" /></td><td>Perkebunan</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPSambeliadanSekitarnya20242043_7_PerlindunganSetempat15.png" /></td><td>Perlindungan Setempat</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPSambeliadanSekitarnya20242043_7_PertahanandanKeamanan16.png" /></td><td>Pertahanan dan Keamanan</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPSambeliadanSekitarnya20242043_7_PerumahanKepadatanRendah17.png" /></td><td>Perumahan Kepadatan Rendah</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPSambeliadanSekitarnya20242043_7_PerumahanKepadatanSedang18.png" /></td><td>Perumahan Kepadatan Sedang</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPSambeliadanSekitarnya20242043_7_PeruntukanPertambanganBatuan19.png" /></td><td>Peruntukan Pertambangan Batuan</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPSambeliadanSekitarnya20242043_7_Peternakan20.png" /></td><td>Peternakan</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPSambeliadanSekitarnya20242043_7_SPUSkalaKecamatan21.png" /></td><td>SPU Skala Kecamatan</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPSambeliadanSekitarnya20242043_7_SPUSkalaKelurahan22.png" /></td><td>SPU Skala Kelurahan</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPSambeliadanSekitarnya20242043_7_SPUSkalaKota23.png" /></td><td>SPU Skala Kota</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPSambeliadanSekitarnya20242043_7_SPUSkalaRW24.png" /></td><td>SPU Skala RW</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPSambeliadanSekitarnya20242043_7_TamanKecamatan25.png" /></td><td>Taman Kecamatan</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPSambeliadanSekitarnya20242043_7_TamanKelurahan26.png" /></td><td>Taman Kelurahan</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPSambeliadanSekitarnya20242043_7_TamanKota27.png" /></td><td>Taman Kota</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRDTRWPSambeliadanSekitarnya20242043_7_TanamanPangan28.png" /></td><td>Tanaman Pangan</td></tr></table>', layer: layer_PolaRuangRDTRWPSambeliadanSekitarnya20242043_7},
+            
+			{label: 'Pola Ruang RTRW Kabupaten Lombok Timur 2012-2032<br /><table><tr><td style="text-align: center;"><img src="legend/PolaRuangRTRWKabupatenLombokTimur20122032_6_Batuditumbuhivegetasirumput0.png" /></td><td>Batu ditumbuhi vegetasi / rumput</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRTRWKabupatenLombokTimur20122032_6_Enklave1.png" /></td><td>Enklave</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRTRWKabupatenLombokTimur20122032_6_HutanKonservasi2.png" /></td><td>Hutan Konservasi</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRTRWKabupatenLombokTimur20122032_6_HutanLindung3.png" /></td><td>Hutan Lindung</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRTRWKabupatenLombokTimur20122032_6_HutanProduksiTerbatas4.png" /></td><td>Hutan Produksi Terbatas</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRTRWKabupatenLombokTimur20122032_6_PerikananDaratTambak5.png" /></td><td>Perikanan Darat/Tambak</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRTRWKabupatenLombokTimur20122032_6_Perkebunan6.png" /></td><td>Perkebunan</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRTRWKabupatenLombokTimur20122032_6_Permukiman7.png" /></td><td>Permukiman</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRTRWKabupatenLombokTimur20122032_6_PertanianLahanBasah8.png" /></td><td>Pertanian Lahan Basah</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRTRWKabupatenLombokTimur20122032_6_PertanianLahanKering9.png" /></td><td>Pertanian Lahan Kering</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRTRWKabupatenLombokTimur20122032_6_PulauBervegetasi10.png" /></td><td>Pulau Bervegetasi</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRTRWKabupatenLombokTimur20122032_6_PulauBervegetasiberpenghuni11.png" /></td><td>Pulau Bervegetasi, berpenghuni</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRTRWKabupatenLombokTimur20122032_6_PulauBervegetasiBerpenghuni12.png" /></td><td>Pulau Bervegetasi, Berpenghuni</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRTRWKabupatenLombokTimur20122032_6_SempadanPantai13.png" /></td><td>Sempadan Pantai</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRTRWKabupatenLombokTimur20122032_6_TanamanHortikultura14.png" /></td><td>Tanaman Hortikultura</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRTRWKabupatenLombokTimur20122032_6_TdkBerpenghuni15.png" /></td><td>Tdk Berpenghuni</td></tr></table>', layer: layer_PolaRuangRTRWKabupatenLombokTimur20122032_6},
+            
+			{label: 'Kawasan Strategis RTRW Kabupaten Lombok Timur 2012-2032<br /><table><tr><td style="text-align: center;"><img src="legend/KawasanStrategisRTRWKabupatenLombokTimur20122032_5_KAWASANAGROPOLITANRASIMAS0.png" /></td><td>KAWASAN AGROPOLITAN RASIMAS</td></tr><tr><td style="text-align: center;"><img src="legend/KawasanStrategisRTRWKabupatenLombokTimur20122032_5_KAWASANGUNUNGRINJANI1.png" /></td><td>KAWASAN GUNUNG RINJANI</td></tr><tr><td style="text-align: center;"><img src="legend/KawasanStrategisRTRWKabupatenLombokTimur20122032_5_KAWASANKERUAKJEROWARUMINAPOLITAN2.png" /></td><td>KAWASAN KERUAK JEROWARU (MINAPOLITAN)</td></tr><tr><td style="text-align: center;"><img src="legend/KawasanStrategisRTRWKabupatenLombokTimur20122032_5_KSKAGROPOLITANSEMBALUN3.png" /></td><td>KSK AGROPOLITAN SEMBALUN</td></tr><tr><td style="text-align: center;"><img src="legend/KawasanStrategisRTRWKabupatenLombokTimur20122032_5_KSKKEBUNRAYA4.png" /></td><td>KSK KEBUN RAYA</td></tr><tr><td style="text-align: center;"><img src="legend/KawasanStrategisRTRWKabupatenLombokTimur20122032_5_KSKLINGKUNGANBELANTINGSAMBELIA5.png" /></td><td>KSK LINGKUNGAN BELANTING - SAMBELIA</td></tr><tr><td style="text-align: center;"><img src="legend/KawasanStrategisRTRWKabupatenLombokTimur20122032_5_KSKPERKOTAANSELONG6.png" /></td><td>KSK PERKOTAAN SELONG</td></tr><tr><td style="text-align: center;"><img src="legend/KawasanStrategisRTRWKabupatenLombokTimur20122032_5_KSKPETERNAKANDANPERTANIANAIKMELWANASABA7.png" /></td><td>KSK PETERNAKAN DAN PERTANIAN AIKMEL WANASABA</td></tr><tr><td style="text-align: center;"><img src="legend/KawasanStrategisRTRWKabupatenLombokTimur20122032_5_KSKSUELA8.png" /></td><td>KSK SUELA</td></tr></table>', layer: layer_KawasanStrategisRTRWKabupatenLombokTimur20122032_5},
+            
+			{label: 'Pola Ruang RTRW Provinsi NTB 2024-2044<br /><table><tr><td style="text-align: center;"><img src="legend/PolaRuangRTRWProvinsiNTB20242044_4_BadanAir0.png" /></td><td>Badan Air</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRTRWProvinsiNTB20242044_4_KawasanEkosistemMangrove1.png" /></td><td>Kawasan Ekosistem Mangrove</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRTRWProvinsiNTB20242044_4_KawasanHutanProduksi2.png" /></td><td>Kawasan Hutan Produksi</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRTRWProvinsiNTB20242044_4_KawasanKonservasi3.png" /></td><td>Kawasan Konservasi</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRTRWProvinsiNTB20242044_4_KawasanPariwisata4.png" /></td><td>Kawasan Pariwisata</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRTRWProvinsiNTB20242044_4_KawasanPergaraman5.png" /></td><td>Kawasan Pergaraman</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRTRWProvinsiNTB20242044_4_KawasanPerikanan6.png" /></td><td>Kawasan Perikanan</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRTRWProvinsiNTB20242044_4_KawasanPermukiman7.png" /></td><td>Kawasan Permukiman</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRTRWProvinsiNTB20242044_4_KawasanPertahanandanKeamanan8.png" /></td><td>Kawasan Pertahanan dan Keamanan</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRTRWProvinsiNTB20242044_4_KawasanPertambangandanEnergi9.png" /></td><td>Kawasan Pertambangan dan Energi</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRTRWProvinsiNTB20242044_4_KawasanPertanian10.png" /></td><td>Kawasan Pertanian</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRTRWProvinsiNTB20242044_4_KawasanTransportasi11.png" /></td><td>Kawasan Transportasi</td></tr><tr><td style="text-align: center;"><img src="legend/PolaRuangRTRWProvinsiNTB20242044_4_KawasanyangMemberikanPerlindunganterhadapKawasanBawahannya12.png" /></td><td>Kawasan yang Memberikan Perlindungan terhadap Kawasan Bawahannya</td></tr></table>', layer: layer_PolaRuangRTRWProvinsiNTB20242044_4},
+            
+			{label: '<img src="legend/BatasAdministrasiKelurahandanDesaLombokTimur_3.png" /> Batas Administrasi Kelurahan dan Desa Lombok Timur', layer: layer_BatasAdministrasiKelurahandanDesaLombokTimur_3},
+            
+			
+			{label: "Google Satellite Hybrid", layer: layer_GoogleSatelliteHybrid_2},
+            {label: "OpenStreetMap", layer: layer_OpenStreetMap_1},
+            {label: "Google Satellite", layer: layer_GoogleSatellite_0, radioGroup: 'bm' },]
+			
+			
+			
+        var lay = L.control.layers.tree(null, overlaysTree,{
+            //namedToggle: true,
+            //selectorBack: false,
+            //closedSymbol: '&#8862; &#x1f5c0;',
+            //openedSymbol: '&#8863; &#x1f5c1;',
+            //collapseAll: 'Collapse all',
+            //expandAll: 'Expand all',
+            collapsed: true,
+        });
+        lay.addTo(map);
+        setBounds();
+        resetLabels([layer_BatasAdministrasiKelurahandanDesaLombokTimur_3,layer_PolaRuangRTRWProvinsiNTB20242044_4,layer_KawasanStrategisRTRWKabupatenLombokTimur20122032_5]);
+        map.on("zoomend", function(){
+            resetLabels([layer_BatasAdministrasiKelurahandanDesaLombokTimur_3,layer_PolaRuangRTRWProvinsiNTB20242044_4,layer_KawasanStrategisRTRWKabupatenLombokTimur20122032_5]);
+        });
+        map.on("layeradd", function(){
+            resetLabels([layer_BatasAdministrasiKelurahandanDesaLombokTimur_3,layer_PolaRuangRTRWProvinsiNTB20242044_4,layer_KawasanStrategisRTRWKabupatenLombokTimur20122032_5]);
+        });
+        map.on("layerremove", function(){
+            resetLabels([layer_BatasAdministrasiKelurahandanDesaLombokTimur_3,layer_PolaRuangRTRWProvinsiNTB20242044_4,layer_KawasanStrategisRTRWKabupatenLombokTimur20122032_5]);
+        });
+		
+		// ==========================================
+        // FITUR UPLOAD (.ZIP & .KMZ) + ZOOM + HAPUS
+        // ==========================================
+
+        // 1. Buat grup layer khusus untuk menampung data yang di-upload
+        var uploadedLayers = new L.FeatureGroup().addTo(map);
+
+        L.Control.UploadControl = L.Control.extend({
+            onAdd: function(map) {
+                // Membuat kotak container kontrol
+                var container = L.DomUtil.create('div', 'leaflet-bar leaflet-control');
+                container.style.backgroundColor = 'white';
+                container.style.padding = '8px';
+                container.style.cursor = 'pointer';
+                container.style.border = '2px solid rgba(0,0,0,0.2)';
+                container.style.backgroundClip = 'padding-box';
+                container.style.borderRadius = '5px';
+                container.style.textAlign = 'center';
+
+                // 2. Elemen Input File (Disembunyikan secara visual)
+                var input = document.createElement('input');
+                input.type = 'file';
+                input.id = 'upload-spasial';
+                input.accept = '.zip, .kmz';
+                input.style.display = 'none';
+
+                // 3. Label sebagai Tombol Upload
+                var label = document.createElement('label');
+                label.htmlFor = 'upload-spasial';
+                label.innerHTML = '<b>📁 Upload .ZIP / .KMZ</b>';
+                label.style.cursor = 'pointer';
+                label.style.display = 'block';
+                label.style.marginBottom = '5px';
+
+                // 4. Buat Tombol Hapus Layer
+                var clearBtn = document.createElement('button');
+                clearBtn.innerHTML = '<b>🗑️ Hapus Layer</b>';
+                clearBtn.style.cursor = 'pointer';
+                clearBtn.style.display = 'none'; // Disembunyikan sampai ada file yang di-upload
+                clearBtn.style.width = '100%';
+                clearBtn.style.border = '1px solid #ccc';
+                clearBtn.style.borderRadius = '3px';
+                clearBtn.style.padding = '4px';
+                clearBtn.style.backgroundColor = '#ffcccc'; // Warna merah muda agar terlihat seperti tombol hapus
+
+                // Masukkan elemen ke dalam container
+                container.appendChild(input);
+                container.appendChild(label);
+                container.appendChild(clearBtn);
+
+                // Mencegah klik tombol merembet ke fungsi peta
+                L.DomEvent.disableClickPropagation(container);
+
+                // 5. Logika ketika tombol "Hapus Layer" ditekan
+                clearBtn.addEventListener('click', function(e) {
+                    L.DomEvent.preventDefault(e);
+                    uploadedLayers.clearLayers(); // Mengosongkan wadah layer
+                    input.value = ''; // Reset input file agar bisa upload file yang sama lagi
+                    clearBtn.style.display = 'none'; // Sembunyikan kembali tombol hapus
+                });
+
+                // 6. Logika ketika file dipilih/di-upload
+                input.addEventListener('change', function(e) {
+                    var file = e.target.files[0];
+                    if (!file) return;
+
+                    var reader = new FileReader();
+                    var ext = file.name.split('.').pop().toLowerCase();
+
+                    reader.onload = function(event) {
+                        var buffer = event.target.result;
+
+                        if (ext === 'zip') {
+                            shp(buffer).then(function(geojson) {
+                                var shpLayer = L.geoJSON(geojson, {
+                                    style: { color: '#00f', weight: 2, fillOpacity: 0 },
+                                    onEachFeature: function(feature, layer) {
+                                        if (feature.properties) {
+                                            var popupContent = '<table class="table table-bordered">';
+                                            for (var key in feature.properties) {
+                                                popupContent += '<tr><th>' + key + '</th><td>' + feature.properties[key] + '</td></tr>';
+                                            }
+                                            popupContent += '</table>';
+                                            layer.bindPopup(popupContent, { maxHeight: 300 });
+                                        }
+                                    }
+                                });
+                                
+                                // Masukkan ke dalam grup layer, BUKAN ke map secara langsung
+                                uploadedLayers.addLayer(shpLayer);
+                                
+                                if (shpLayer.getBounds().isValid()) {
+                                    map.fitBounds(shpLayer.getBounds());
+                                }
+                                
+                                clearBtn.style.display = 'block'; // Tampilkan tombol hapus
+                                alert('Data Shapefile (.zip) berhasil dimuat!');
+                            }).catch(function(err) {
+                                alert('Error membaca zip: Pastikan file berisi .shp, .dbf, .shx');
+                                console.error(err);
+                            });
+
+                        } else if (ext === 'kmz') {
+                            JSZip.loadAsync(buffer).then(function(zip) {
+                                var kmlFile = Object.keys(zip.files).find(function(name) {
+                                    return name.toLowerCase().endsWith('.kml');
+                                });
+
+                                if (kmlFile) {
+                                    zip.file(kmlFile).async("string").then(function(kmlText) {
+                                        var parser = new DOMParser();
+                                        var kmlDoc = parser.parseFromString(kmlText, 'text/xml');
+                                        var geojson = toGeoJSON.kml(kmlDoc);
+                                        
+                                        var kmzLayer = L.geoJSON(geojson, {
+                                            style: { color: '#f00', weight: 2, fillOpacity: 0 }
+                                        });
+
+                                        // Masukkan ke dalam grup layer
+                                        uploadedLayers.addLayer(kmzLayer);
+                                        
+                                        if (kmzLayer.getBounds().isValid()) {
+                                            map.fitBounds(kmzLayer.getBounds());
+                                        }
+
+                                        clearBtn.style.display = 'block'; // Tampilkan tombol hapus
+                                        alert('Data KMZ berhasil dimuat!');
+                                    });
+                                } else {
+                                    alert('Tidak ditemukan file .kml di dalam file .kmz tersebut.');
+                                }
+                            }).catch(function(err) {
+                                alert('Gagal membaca file .kmz');
+                                console.error(err);
+                            });
+                        }
+                    };
+
+                    reader.readAsArrayBuffer(file);
+                });
+
+                return container;
+            }
+        });
+
+        // Tambahkan tombol ke posisi kanan atas (topleft)
+        map.addControl(new L.Control.UploadControl({ position: 'topleft' }));
+		
+		
+		
+		
+		
+        </script>        
+    </body>
+</html>
