@@ -13,7 +13,7 @@
         <link rel="stylesheet" href="css/fontawesome-all.min.css">
         <link rel="stylesheet" href="css/leaflet.photon.css">
         <link rel="stylesheet" href="css/leaflet-measure.css">
-//"script upload library"
+
 		<script src="https://unpkg.com/shpjs@latest/dist/shp.js"></script>
         <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
         <script src="https://cdnjs.cloudflare.com/ajax/libs/togeojson/0.16.0/togeojson.min.js"></script>
@@ -26,7 +26,7 @@
             margin: 0;
         }
         </style>
-        <title></title>
+        <title>WebGIS Informasi Tata Ruang Kabupaten Lombok Timur</title>
     </head>
     <body>
         <div id="map">
@@ -122,7 +122,17 @@
             } else {
                 popup._contentNode.classList.remove('media');
             }
-        }
+		}
+        var title = new L.Control({'position':'topleft'});
+        title.onAdd = function (map) {
+            this._div = L.DomUtil.create('div', 'info');
+            this.update();
+            return this._div;
+        };
+        title.update = function () {
+            this._div.innerHTML = '<h2>WebGIS Informasi Tata Ruang Kabupaten Lombok Timur</h2>';
+        };
+        title.addTo(map);
         var zoomControl = L.control.zoom({
             position: 'topleft'
         }).addTo(map);
