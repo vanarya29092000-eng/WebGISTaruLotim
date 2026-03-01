@@ -134,11 +134,11 @@
         };
         title.addTo(map);
         var zoomControl = L.control.zoom({
-            position: 'topleft'
+            position: 'bottomleft'
         }).addTo(map);
-        L.control.locate({locateOptions: {maxZoom: 19}}).addTo(map);
+        L.control.locate({position: 'bottomleft', locateOptions: {maxZoom: 19}}).addTo(map);
         var measureControl = new L.Control.Measure({
-            position: 'topleft',
+            position: 'bottomleft',
             primaryLengthUnit: 'meters',
             secondaryLengthUnit: 'kilometers',
             primaryAreaUnit: 'sqmeters',
@@ -2089,7 +2089,7 @@
         var photonControl = L.control.photon({
             url: url["Nominatim OSM"],
             feedbackLabel: '',
-            position: 'topleft',
+            position: 'bottomleft',
             includePosition: true,
             initial: true,
             // resultsHandler: myHandler,
@@ -2212,13 +2212,26 @@
                 input.accept = '.zip, .kmz';
                 input.style.display = 'none';
 
-                // 3. Label sebagai Tombol Upload
-                var label = document.createElement('label');
-                label.htmlFor = 'upload-spasial';
-                label.innerHTML = '<b>📁 Upload .ZIP / .KMZ</b>';
-                label.style.cursor = 'pointer';
-                label.style.display = 'block';
-                label.style.marginBottom = '5px';
+   // 3.1. Buat elemen label
+var label = document.createElement('label');
+label.htmlFor = 'upload-spasial';
+label.style.cursor = 'pointer';
+label.style.display = 'block';
+label.style.marginBottom = '5px';
+label.style.padding = '5px'; // Tambahkan sedikit padding agar area hover lebih luas
+
+// 3.2. Isi innerHTML dengan span untuk teks yang akan disembunyikan
+// Ikon (📁) tetap tampil, teks di dalam span disembunyikan
+label.innerHTML = '📁 <span id="text-upload" style="display:none; margin-left: 5px;">Upload .ZIP / .KMZ</span>';
+
+// 3.3 Tambahkan Event Listener untuk efek hover
+label.onmouseover = function() {
+    document.getElementById('text-upload').style.display = 'inline';
+};
+
+label.onmouseout = function() {
+    document.getElementById('text-upload').style.display = 'none';
+};
 
                 // 4. Buat Tombol Hapus Layer
                 var clearBtn = document.createElement('button');
@@ -2261,7 +2274,7 @@
                         if (ext === 'zip') {
                             shp(buffer).then(function(geojson) {
                                 var shpLayer = L.geoJSON(geojson, {
-                                    style: { color: '#00f', weight: 2, fillOpacity: 0 },
+                                    style: { color: '#00f', weight: 2, fillOpacity: 0.1 },
                                     onEachFeature: function(feature, layer) {
                                         if (feature.properties) {
                                             var popupContent = '<table class="table table-bordered">';
@@ -2301,7 +2314,7 @@
                                         var geojson = toGeoJSON.kml(kmlDoc);
                                         
                                         var kmzLayer = L.geoJSON(geojson, {
-                                            style: { color: '#f00', weight: 2, fillOpacity: 0 }
+                                            style: { color: '#f00', weight: 2, fillOpacity: 0.1 }
                                         });
 
                                         // Masukkan ke dalam grup layer
@@ -2331,13 +2344,10 @@
             }
         });
 
-        // Tambahkan tombol ke posisi kanan atas (topleft)
-        map.addControl(new L.Control.UploadControl({ position: 'topleft' }));
-		
-		
-		
-		
+        // Tambahkan tombol ke posisi kanan atas (bottomleft)
+        map.addControl(new L.Control.UploadControl({ position: 'bottomleft' }));
 		
         </script>        
     </body>
 </html>
+
